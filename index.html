@@ -1,0 +1,333 @@
+<h2 class="sr-only">Calculadora de margen neto para Retail Arbitrage en Mercado Libre México</h2>
+<style>
+* { box-sizing: border-box; }
+label { font-size: 13px; color: var(--color-text-secondary); display: block; margin-bottom: 4px; }
+input[type=number], select {
+  width: 100%; padding: 8px 10px; font-size: 14px;
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-md);
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  margin-bottom: 12px;
+}
+input[type=number]:focus, select:focus { outline: none; border-color: var(--color-border-primary); }
+.metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+.metric .lbl { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 4px; }
+.metric .val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.metric .sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+.verdict { border-radius: var(--border-radius-lg); padding: 12px 16px; border: 0.5px solid; margin-bottom: 12px; }
+.verdict.go { background: var(--color-background-success); border-color: var(--color-border-success); }
+.verdict.nogo { background: var(--color-background-danger); border-color: var(--color-border-danger); }
+.verdict.warn { background: var(--color-background-warning); border-color: var(--color-border-warning); }
+.verdict .vtitle { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+.verdict.go .vtitle, .verdict.go p { color: var(--color-text-success); }
+.verdict.nogo .vtitle, .verdict.nogo p { color: var(--color-text-danger); }
+.verdict.warn .vtitle, .verdict.warn p { color: var(--color-text-warning); }
+.verdict p { font-size: 13px; margin: 0; }
+.row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.row:last-child { border-bottom: none; }
+.row .concept { font-size: 13px; color: var(--color-text-secondary); flex: 1; }
+.row .amount { font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--color-text-primary); }
+.row .amount.neg { color: var(--color-text-danger); }
+.row .amount.pos { color: var(--color-text-success); }
+hr.div { border: none; border-top: 0.5px solid var(--color-border-secondary); margin: 4px 0; }
+.sec { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.04em; margin: 10px 0 4px; }
+.formula-block { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 10px; }
+.formula-block .fname { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.formula-block .fexpr { font-family: var(--font-mono); font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+.formula-block .fnote { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+.tab { font-size: 13px; padding: 5px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; }
+.tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; border-color: var(--color-border-primary); }
+.panel { display: none; }
+.panel.active { display: block; }
+.slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.slider-row input[type=range] { flex: 1; margin: 0; }
+.slider-val { font-size: 14px; font-weight: 500; color: var(--color-text-primary); min-width: 38px; text-align: right; }
+</style>
+
+<div style="padding: 1rem 0 1.5rem;">
+
+  <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px;">
+
+    <!-- INPUTS -->
+    <div>
+      <p style="font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 14px;">Datos del producto</p>
+
+      <label>Categoría</label>
+      <select id="cat" onchange="calc()">
+        <option value="chocolate">Chocolates y dulces</option>
+        <option value="suplemento">Suplementos y proteínas</option>
+        <option value="mascotas">Productos para mascotas</option>
+      </select>
+
+      <label>Costo de compra con proveedor (MXN)</label>
+      <input type="number" id="costo" value="0" min="1" oninput="calc()" />
+
+      <label>Precio de venta publicado en ML — con IVA (MXN)</label>
+      <input type="number" id="precio" value="0" min="1" oninput="calc()" />
+
+      <label>Tipo de publicación</label>
+      <select id="tipopub" onchange="calc()">
+        <option value="11">Clásica (11%)</option>
+        <option value="13">Intermedia (13%)</option>
+        <option value="15.5">Premium (15.5%)</option>
+      </select>
+
+      <label>Costo de envío que absorbes por paquete (MXN)</label>
+      <input type="number" id="envio" value="0" min="0" oninput="calc()" />
+      <p style="font-size: 12px; color: var(--color-text-tertiary); margin: -8px 0 12px;">$0 si lo paga el comprador. $89–$120 si tú lo subsidias.</p>
+
+      <label>Capital del lote a invertir (MXN)</label>
+      <input type="number" id="lote" value="0" min="1" oninput="calc()" />
+
+      <label style="margin-bottom: 6px;">Margen de utilidad objetivo</label>
+      <div class="slider-row">
+        <input type="range" id="margenObj" min="0" max="100" step="5" value="10" oninput="calc()" />
+        <span class="slider-val" id="margenObjVal">0%</span>
+      </div>
+
+      <div style="padding: 10px 12px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); margin-top: 4px;">
+        <p style="font-size: 12px; color: var(--color-text-tertiary); margin: 0 0 8px; font-weight: 500;">Parámetros fiscales 2026</p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div>
+            <label style="margin-bottom:2px;">Retención ISR (%)</label>
+            <input type="number" id="isr" value="2.5" min="0" max="10" step="0.1" oninput="calc()" />
+          </div>
+          <div>
+            <label style="margin-bottom:2px;">Retención IVA (% del IVA)</label>
+            <input type="number" id="ivaRet" value="50" min="0" max="100" step="1" oninput="calc()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTADOS -->
+    <div>
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('resultados', this)">Resultados</button>
+        <button class="tab" onclick="showTab('formulas', this)">Fórmulas</button>
+      </div>
+
+      <div id="panel-resultados" class="panel active">
+        <div id="desglose" style="margin-bottom:14px;"></div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+          <div class="metric">
+            <div class="lbl">Ganancia neta</div>
+            <div class="val" id="ganancia">—</div>
+            <div class="sub">por pieza vendida</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Margen neto</div>
+            <div class="val" id="margenRes">—</div>
+            <div class="sub">sobre precio publicado</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">ROI sobre inversión</div>
+            <div class="val" id="roi">—</div>
+            <div class="sub">retorno por peso invertido</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Precio mínimo viable</div>
+            <div class="val" id="minprecio">—</div>
+            <div class="sub" id="minprecio-sub">para margen objetivo</div>
+          </div>
+        </div>
+
+        <div id="verdict" class="verdict go">
+          <div class="vtitle" id="verdict-title">—</div>
+          <p id="verdict-msg">—</p>
+        </div>
+
+        <div style="padding: 10px 12px; background: var(--color-background-secondary); border-radius: var(--border-radius-md);">
+          <p style="font-size: 12px; color: var(--color-text-tertiary); margin: 0 0 6px; font-weight: 500;">Proyección lote inicial</p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;" id="lote-proj"></div>
+        </div>
+      </div>
+
+      <div id="panel-formulas" class="panel">
+        <div class="formula-block">
+          <div class="fname">Ganancia neta por pieza</div>
+          <div class="fexpr">
+            G = Precio − ComisiónML − ISR − IVA_retenido − Envío − Costo<br>
+            <br>
+            ComisiónML  = Precio × %comisión<br>
+            ISR         = (Precio ÷ 1.16) × 2.5%<br>
+            IVA_ret     = (Precio − Precio÷1.16) × 50%<br>
+          </div>
+          <div class="fnote">Precio = precio publicado con IVA. Comisión ML va sobre precio total.</div>
+        </div>
+
+        <div class="formula-block">
+          <div class="fname">Margen neto (%)</div>
+          <div class="fexpr">Margen = (G ÷ Precio) × 100</div>
+          <div class="fnote">Mide qué porcentaje del precio de venta se convierte en utilidad real.</div>
+        </div>
+
+        <div class="formula-block">
+          <div class="fname">ROI sobre inversión (%)</div>
+          <div class="fexpr">ROI = (G ÷ Costo) × 100</div>
+          <div class="fnote">Por cada $100 MXN invertidos en comprar el producto, cuántos pesos recibes de regreso.</div>
+        </div>
+
+        <div class="formula-block">
+          <div class="fname">Precio mínimo viable (para tu margen objetivo M%)</div>
+          <div class="fexpr">
+            Se resuelve iterando desde Precio = Costo × 2:<br>
+            G(Precio) ÷ Precio ≥ M%<br>
+            <br>
+            Equivalente despejado:<br>
+            Precio_min = (Costo + Envío) ÷ (1 − %com − %ISR÷1.16 − %IVAret×0.16÷1.16 − M%)
+          </div>
+          <div class="fnote">El despeje asume tasas fijas. La calculadora lo resuelve con iteración para mayor precisión.</div>
+        </div>
+
+        <div class="formula-block">
+          <div class="fname">Proyección lote inicial</div>
+          <div class="fexpr">
+            Unidades     = ⌊ Capital_lote ÷ Costo ⌋<br>
+            Ganancia_total = G × Unidades<br>
+            Recuperas    = Capital_lote + Ganancia_total
+          </div>
+          <div class="fnote">Asume que todas las unidades se venden. No descuenta devoluciones estimadas.</div>
+        </div>
+
+        <div class="formula-block">
+          <div class="fname">Criterio de viabilidad</div>
+          <div class="fexpr">
+            Margen ≥ Objetivo    → Viable<br>
+            Objetivo×0.6 ≤ M &lt; Objetivo → Precaución<br>
+            Margen &lt; Objetivo×0.6  → No viable
+          </div>
+          <div class="fnote">El umbral de precaución se ajusta automáticamente a tu margen objetivo.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function fmt(n) { return (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("es-MX", {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtP(n) { return n.toFixed(1) + "%"; }
+
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function calcDescuentos(precio, comPct, isrPct, ivaRetPct, envio) {
+  const pSinIva = precio / 1.16;
+  const iva = precio - pSinIva;
+  const com = precio * (comPct / 100);
+  const isr = pSinIva * (isrPct / 100);
+  const ivaR = iva * (ivaRetPct / 100);
+  return { com, isr, ivaR, pSinIva, iva, total: com + isr + ivaR + envio };
+}
+
+function precioMinimo(costo, comPct, isrPct, ivaRetPct, envio, margenObj) {
+  let p = Math.max(costo * 1.1, 10);
+  for (let i = 0; i < 5000; i++) {
+    const d = calcDescuentos(p, comPct, isrPct, ivaRetPct, envio);
+    const g = p - d.total - costo;
+    if (g / p >= margenObj / 100) return p;
+    p += 0.5;
+  }
+  return p;
+}
+
+function calc() {
+  const costo     = parseFloat(document.getElementById("costo").value) || 0;
+  const precio    = parseFloat(document.getElementById("precio").value) || 0;
+  const comPct    = parseFloat(document.getElementById("tipopub").value) || 13;
+  const isrPct    = parseFloat(document.getElementById("isr").value) || 2.5;
+  const ivaRetPct = parseFloat(document.getElementById("ivaRet").value) || 50;
+  const envio     = parseFloat(document.getElementById("envio").value) || 0;
+  const capital   = parseFloat(document.getElementById("lote").value) || 0;
+  const margenObj = parseInt(document.getElementById("margenObj").value) || 0;
+
+  document.getElementById("margenObjVal").textContent = margenObj + "%";
+  document.getElementById("minprecio-sub").textContent = "para margen objetivo " + margenObj + "%";
+
+  const d = calcDescuentos(precio, comPct, isrPct, ivaRetPct, envio);
+  const ingresoNeto = precio - d.total;
+  const ganancia = ingresoNeto - costo;
+  const margenPct = precio > 0 ? (ganancia / precio) * 100 : 0;
+  const roi = costo > 0 ? (ganancia / costo) * 100 : 0;
+  const minP = precioMinimo(costo, comPct, isrPct, ivaRetPct, envio, margenObj);
+
+  const unidades = costo > 0 ? Math.floor(capital / costo) : 0;
+  const gananciaLote = ganancia * unidades;
+
+  document.getElementById("desglose").innerHTML = `
+    <div class="sec">Ingresos</div>
+    <div class="row"><span class="concept">Precio publicado (con IVA)</span><span class="amount pos">${fmt(precio)}</span></div>
+    <div class="sec">Deducciones</div>
+    <div class="row"><span class="concept">Comisión ML (${comPct}% sobre precio publicado)</span><span class="amount neg">− ${fmt(d.com)}</span></div>
+    <div class="row"><span class="concept">Retención ISR (${isrPct}% sobre precio s/IVA ${fmt(d.pSinIva)})</span><span class="amount neg">− ${fmt(d.isr)}</span></div>
+    <div class="row"><span class="concept">Retención IVA (${ivaRetPct}% de ${fmt(d.iva)} de IVA)</span><span class="amount neg">− ${fmt(d.ivaR)}</span></div>
+    <div class="row"><span class="concept">Costo de envío</span><span class="amount neg">${envio > 0 ? "− " + fmt(envio) : "$0.00 — paga comprador"}</span></div>
+    <hr class="div"/>
+    <div class="row"><span class="concept">Ingreso neto (llega a tu cuenta)</span><span class="amount ${ingresoNeto >= 0 ? "pos" : "neg"}">${fmt(ingresoNeto)}</span></div>
+    <div class="row"><span class="concept" style="font-weight:500;color:var(--color-text-primary)">Costo del producto</span><span class="amount neg">− ${fmt(costo)}</span></div>
+  `;
+
+  const ganEl = document.getElementById("ganancia");
+  ganEl.textContent = fmt(ganancia);
+  ganEl.style.color = ganancia >= 0 ? "var(--color-text-success)" : "var(--color-text-danger)";
+
+  const mEl = document.getElementById("margenRes");
+  mEl.textContent = fmtP(margenPct);
+  mEl.style.color = margenPct >= margenObj ? "var(--color-text-success)" : margenPct >= margenObj * 0.6 ? "var(--color-text-warning)" : "var(--color-text-danger)";
+
+  const rEl = document.getElementById("roi");
+  rEl.textContent = fmtP(roi);
+  rEl.style.color = roi >= margenObj ? "var(--color-text-success)" : roi >= margenObj * 0.6 ? "var(--color-text-warning)" : "var(--color-text-danger)";
+
+  document.getElementById("minprecio").textContent = fmt(minP);
+
+  const vEl = document.getElementById("verdict");
+  const tEl = document.getElementById("verdict-title");
+  const msgEl = document.getElementById("verdict-msg");
+
+  if (ganancia < 0) {
+    vEl.className = "verdict nogo";
+    tEl.textContent = "No viable — pérdida por pieza";
+    msgEl.textContent = `Vendes a pérdida de ${fmt(Math.abs(ganancia))}. Precio mínimo para no perder: ${fmt(costo + d.total)}. Para tu objetivo del ${margenObj}%: ${fmt(minP)}.`;
+  } else if (margenPct < margenObj * 0.6) {
+    vEl.className = "verdict nogo";
+    tEl.textContent = `No recomendable — margen ${fmtP(margenPct)} vs objetivo ${margenObj}%`;
+    msgEl.textContent = `Estás al ${fmtP(margenPct / margenObj * 100)} de tu objetivo. Sube el precio de venta a ${fmt(minP)} o negocia un mejor costo de compra.`;
+  } else if (margenPct < margenObj) {
+    vEl.className = "verdict warn";
+    tEl.textContent = `Precaución — margen ${fmtP(margenPct)} vs objetivo ${margenObj}%`;
+    msgEl.textContent = `Cerca del objetivo pero frágil ante devoluciones o bajada de precio del competidor. Precio óptimo: ${fmt(minP)}.`;
+  } else {
+    vEl.className = "verdict go";
+    tEl.textContent = `Viable — supera objetivo del ${margenObj}%`;
+    msgEl.textContent = `Margen ${fmtP(margenPct)}, ROI ${fmtP(roi)}. Lote de ${fmt(capital)} = ${unidades} piezas → ganancia proyectada ${fmt(gananciaLote)}.`;
+  }
+
+  document.getElementById("lote-proj").innerHTML = `
+    <div class="metric">
+      <div class="lbl">Unidades</div>
+      <div class="val">${unidades}</div>
+      <div class="sub">con ${fmt(capital)}</div>
+    </div>
+    <div class="metric">
+      <div class="lbl">Ganancia total</div>
+      <div class="val" style="color:${gananciaLote >= 0 ? 'var(--color-text-success)' : 'var(--color-text-danger)'}">${fmt(gananciaLote)}</div>
+      <div class="sub">si vendes todo</div>
+    </div>
+    <div class="metric">
+      <div class="lbl">Recuperas</div>
+      <div class="val">${fmt(capital + gananciaLote)}</div>
+      <div class="sub">capital + ganancia</div>
+    </div>
+  `;
+}
+
+calc();
+</script>
